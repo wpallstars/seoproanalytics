@@ -908,6 +908,7 @@ this feature; no tracking pixels or tracked links are added.
 - New: search results can keep map (local pack) positions beside organic ones; each Business Profile location lists its map positions per tracked search target, with the change over the period (GH#129).
 - Developers: schema 37 adds `serp.kind` (0 organic, 1 map, in the primary key) and `serp.gbp_location_id`; existing rows stay organic; `SEOProAnalytics_Serp::write()` reads optional `kind` and `gbp_location_id` from its `$found` array (GH#129).
 - Developers: core files synced again, with WP Plugin Starter commit f8f5393: scripts/deploy-sites.sh, DEVELOPMENT.md, RELEASING.md, CONTRIBUTING.md and the Starter sync workflow. No plugin behavior changes; the version is unchanged (GH#146).
+- Developers: core files synced with WP Plugin Starter commit 8ffc06b: scripts/deploy-sites.sh and RELEASING.md. sonar-project.properties keeps its one plugin-only duplication exclusion until the starter takes an own block for it. No plugin behavior changes; the version is unchanged (GH#184).
 - New: the **Plan** lists a Google Business Profile location whose name, phone number or postcode differs from the site's business details, read from the active SEO plugin's settings (Yoast SEO, Rank Math, SEOPress or The SEO Framework), with both values; a detail no plugin holds is not compared. Done opens no experiment (GH#128).
 - Developers: `gbp_details` finding; `save_location()` takes a profile `postcode`; `SEOProAnalytics_Site_Details` (GH#128).
 
