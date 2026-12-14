@@ -97,6 +97,10 @@ final class SEOProAnalytics_Serp {
         'cited'            => 512,
     );
 
+    /** Kinds of row: organic results, and the map (local pack). */
+    const KIND_ORGANIC = 0;
+    const KIND_MAP     = 1;
+
     /** Places that make a move, and the top that moving into or out of is one. */
     const MOVE = 3;
     const TOP  = 10;
@@ -120,13 +124,15 @@ final class SEOProAnalytics_Serp {
      * @param int    $query_id Target's query (DICT_QUERY).
      * @param string $query    Its text.
      * @param string $device   desktop or mobile.
-     * @param array{position:int,path:string,features:int} $found The site's place, page and the features.
+     * @param array{position:int,path:string,features:int,kind?:int,gbp_location_id?:int} $found The site's place, page and the features; optional kind (KIND_ORGANIC default, or KIND_MAP: a map row sits beside the day's organic row) and gbp_location_id (the gbp_locations row a map result matched, 0 none).
      * @param int    $depth    Results read (positions past it are not known).
      * @param string $engine   Engine name (ENGINES).
      * @return bool Whether it was kept.
      */
     public static function write($query_id, $query, $device, array $found, $depth, $engine = 'google') {
         global $wpdb;
+        $kind            = (int) ($found['kind'] ?? 0) === self::KIND_MAP ? self::KIND_MAP : self::KIND_ORGANIC;
+        $gbp_location_id = $kind === self::KIND_MAP ? max(0, (int) ($found['gbp_location_id'] ?? 0)) : 0;
         $code    = self::DEVICES[$device];
         $engine  = isset(self::ENGINES[$engine]) ? (string) $engine : 'google';
         $number  = self::engine_code($engine);
@@ -138,13 +144,21 @@ final class SEOProAnalytics_Serp {
         }
         $table = SEOProAnalytics_Schema::table('serp');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- our own table by its primary key: the check before today's.
-        $before = $wpdb->get_row($wpdb->prepare('SELECT position, path_id FROM %i WHERE engine = %d AND query_id = %d AND device = %d AND day < %s ORDER BY day DESC LIMIT 1', $table, $number, $query_id, $code, $day), ARRAY_A);
+        $before = $wpdb->get_row($wpdb->prepare('SELECT position, path_id FROM %i WHERE engine = %d AND query_id = %d AND device = %d AND kind = %d AND day < %s ORDER BY day DESC LIMIT 1', $table, $number, $query_id, $code, $kind, $day), ARRAY_A);
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- our own table by its primary key.
-        $ok = $wpdb->query($wpdb->prepare('INSERT INTO %i (engine, query_id, device, day, position, path_id, features) VALUES (%d, %d, %d, %s, %d, %d, %d) ON DUPLICATE KEY UPDATE position = VALUES(position), path_id = VALUES(path_id), features = VALUES(features)', $table, $number, $query_id, $code, $day, max(0, min(255, (int) $found['position'])), $path_id, (int) $found['features']));
+        $ok = $wpdb->query($wpdb->prepare('INSERT INTO %i (engine, query_id, device, day, kind, position, path_id, features, gbp_location_id) VALUES (%d, %d, %d, %s, %d, %d, %d, %d, %d) ON DUPLICATE KEY UPDATE position = VALUES(position), path_id = VALUES(path_id), features = VALUES(features), gbp_location_id = VALUES(gbp_location_id)', $table, $number, $query_id, $code, $day, $kind, max(0, min(255, (int) $found['position'])), $path_id, (int) $found['features'], $gbp_location_id));
         if ($ok === false) {
             return false;
         }
-        if (is_array($before)) {
+        if ($kind === self::KIND_MAP) {
+            // The Business Profile report shows map positions: never serve an older one.
+            if (!class_exists('SEOProAnalytics_GBP')) {
+                require_once __DIR__ . '/class-seoproanalytics-gbp.php';
+            }
+            SEOProAnalytics_GBP::touch();
+        }
+        // A map position is not a rank move or an AI source change.
+        if (is_array($before) && $kind === self::KIND_ORGANIC) {
             $path = $found['path'] !== '' ? $found['path'] : self::path((int) $before['path_id']);
             $move = array('query' => $query, 'device' => $device, 'engine' => $engine, 'depth' => (int) $depth, 'path' => $path);
             if (isset(self::AI_ENGINES[$engine])) {
@@ -189,7 +203,8 @@ final class SEOProAnalytics_Serp {
 
     /**
      * The newest check of each target, engine and device within RECENT
-     * days, in one read by the day key.
+     * days, in one read by the day key. Organic rows only; maps are read by
+     * SEOProAnalytics_GBP.
      *
      * @param int[] $query_ids Targets' queries.
      * @return array<string,array<int,array<string,array{position:int|null,path_id:int,features:string[],day:string}>>> Engine name => query id => device => check.
@@ -202,7 +217,7 @@ final class SEOProAnalytics_Serp {
         $since   = (new DateTimeImmutable('today', wp_timezone()))->modify('-' . self::RECENT . ' days')->format('Y-m-d');
         $wanted  = array_flip(array_map('intval', $query_ids));
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- our own table by its day key: at most RECENT days of targets × devices × engines.
-        $rows    = (array) $wpdb->get_results($wpdb->prepare('SELECT engine, query_id, device, day, position, path_id, features FROM %i FORCE INDEX (`day`) WHERE day >= %s ORDER BY day', SEOProAnalytics_Schema::table('serp'), $since), ARRAY_A);
+        $rows    = (array) $wpdb->get_results($wpdb->prepare('SELECT engine, query_id, device, day, position, path_id, features FROM %i FORCE INDEX (`day`) WHERE day >= %s AND kind = 0 ORDER BY day', SEOProAnalytics_Schema::table('serp'), $since), ARRAY_A);
         $names   = array_flip(self::DEVICES);
         $engines = array_flip(self::ENGINES);
         $out     = array();

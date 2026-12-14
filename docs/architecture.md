@@ -2188,6 +2188,15 @@ setting and run delete Google Business Profile's older daily figures
 Google shows it now and stay until it is unlinked or disconnected with its
 data. `wp seoproanalytics prune --dry-run` counts them.
 
+Map (local pack) positions share the `serp` table: `kind` 1 rows (`kind` 0
+is organic; part of the primary key `engine, query_id, device, day, kind`)
+with `gbp_location_id`, the `gbp_locations` row the place matched. A map
+row never replaces the day's organic row, records no timeline change, and
+organic readers (`SEOProAnalytics_Serp::newest()`) skip it; each
+location's report lists them in `map` (newest position, change over the
+range). `dbDelta()` cannot change a primary key, so
+`SEOProAnalytics_Schema::widen_serp_key()` alters an older table once.
+
 | Data | Default | Why |
 |---|---|---|
 | Visits, pageviews and journeys | 75 months | Quarter-by-quarter comparisons with filters over six years |

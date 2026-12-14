@@ -78,7 +78,9 @@ final class SEOProAnalytics_Schema {
     //      (where on the page, for heatmaps: 4 bytes a click).
     // v36: gbp_locations, gbp_metrics, gbp_keywords and gbp_reviews (Google
     //      Business Profile, the Connect add-on's, SEOProAnalytics_GBP).
-    const VERSION = 36;
+    // v37: serp.kind (0 organic, 1 map) in the primary key, and
+    //      serp.gbp_location_id (the Business Profile location a map result matched).
+    const VERSION = 37;
 
     /** Keys a later version replaced: table => key names (dbDelta() only adds). */
     const OLD_KEYS = array('props' => array('ts', 'key_value'));
@@ -108,6 +110,12 @@ final class SEOProAnalytics_Schema {
                 'unclasses' => 'bigint unsigned',
             ),
             'keys'    => array(),
+        ),
+        'serp'        => array(
+            'columns' => array(
+                'kind'            => 'tinyint unsigned',
+                'gbp_location_id' => 'int unsigned',
+            ),
         ),
         'crawl_pages' => array(
             'columns' => array(
@@ -361,18 +369,23 @@ final class SEOProAnalytics_Schema {
 
         $before = (int) get_option(self::option(self::OPTION), 0);
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+        if (!self::widen_serp_key()) {
+            return false;
+        }
         dbDelta(array_values(self::definitions()));
 
         foreach (self::names() as $name) {
             $table = self::table($name);
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- checking our own table after dbDelta(); not cached on purpose.
-            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))) !== $table) {
+            if (!self::table_exists($table)) {
                 return false;
             }
         }
         // dbDelta() does not report an ALTER that failed: leave the stored
         // version alone, so the next request tries again.
         if (!self::has_required_structure()) {
+            return false;
+        }
+        if (self::serp_key_columns(self::table('serp')) !== self::SERP_KEY) {
             return false;
         }
         self::drop_old_keys();
@@ -386,6 +399,81 @@ final class SEOProAnalytics_Schema {
     }
 
     /**
+     * Whether a table exists.
+     *
+     * @param string $table Full table name.
+     * @return bool
+     */
+    private static function table_exists($table) {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- checking our own table; not cached on purpose.
+        return $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))) === $table;
+    }
+
+    /**
+     * A table's column, as SHOW COLUMNS reports it (null when missing).
+     *
+     * @param string $table  Full table name.
+     * @param string $column Column name.
+     * @return array<string,mixed>|null
+     */
+    private static function column($table, $column) {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- checking our own table; not cached on purpose.
+        $found = $wpdb->get_row($wpdb->prepare('SHOW COLUMNS FROM %i WHERE Field = %s', $table, $column), ARRAY_A);
+        return is_array($found) ? $found : null;
+    }
+
+    /** The serp table's primary key since v37. */
+    const SERP_KEY = array('engine', 'query_id', 'device', 'day', 'kind', 'gbp_location_id');
+
+    /**
+     * The columns of the serp table's primary key, in order.
+     *
+     * @param string $table Table name.
+     * @return string[]
+     */
+    private static function serp_key_columns($table) {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- reading our own table's key; not cached on purpose.
+        $rows = (array) $wpdb->get_results($wpdb->prepare('SHOW INDEX FROM %i WHERE Key_name = %s', $table, 'PRIMARY'), ARRAY_A);
+        usort($rows, static function ($a, $b) {
+            return (int) $a['Seq_in_index'] - (int) $b['Seq_in_index'];
+        });
+        return array_map('strval', array_column($rows, 'Column_name'));
+    }
+
+    /**
+     * v37: add serp.kind and serp.gbp_location_id to the primary key.
+     * dbDelta() cannot change a primary key, so an older serp table is
+     * altered here, in one statement; existing rows keep kind 0
+     * (organic). Also repairs a table that has the columns but not the key.
+     *
+     * @return bool False when the ALTER failed (install() then stops and
+     *              the next request tries again).
+     */
+    private static function widen_serp_key() {
+        global $wpdb;
+        $table = self::table('serp');
+        if (!self::table_exists($table) || self::serp_key_columns($table) === self::SERP_KEY) {
+            return true;
+        }
+        $parts = array();
+        if (!self::column($table, 'kind')) {
+            $parts[] = 'ADD COLUMN kind tinyint unsigned NOT NULL DEFAULT 0';
+        }
+        if (!self::column($table, 'gbp_location_id')) {
+            $parts[] = 'ADD COLUMN gbp_location_id int unsigned NOT NULL DEFAULT 0';
+        }
+        $parts[] = 'DROP PRIMARY KEY';
+        $parts[] = 'ADD PRIMARY KEY (' . implode(',', self::SERP_KEY) . ')';
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- upgrading our own table, once; the parts are constants.
+        $done = $wpdb->query($wpdb->prepare('ALTER TABLE %i ', $table) . implode(', ', $parts));
+        // phpcs:enable
+        return $done !== false;
+    }
+
+    /**
      * Whether every column and key in REQUIRED is in the current data
      * set's tables.
      *
@@ -396,16 +484,15 @@ final class SEOProAnalytics_Schema {
         foreach (self::REQUIRED as $name => $need) {
             $table = self::table($name);
             foreach ($need['columns'] as $column => $type) {
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- checking our own table after dbDelta(); not cached on purpose.
-                $found = $wpdb->get_row($wpdb->prepare('SHOW COLUMNS FROM %i WHERE Field = %s', $table, $column), ARRAY_A);
-                if (!is_array($found) || !isset($found['Type'])) {
+                $found = self::column($table, $column);
+                if (!$found || !isset($found['Type'])) {
                     return false;
                 }
                 if ($type !== '' && trim((string) preg_replace('/\(\d+\)/', '', strtolower((string) $found['Type']))) !== $type) {
                     return false;
                 }
             }
-            foreach ($need['keys'] as $key) {
+            foreach (($need['keys'] ?? array()) as $key) {
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- checking our own table after dbDelta(); not cached on purpose.
                 if (!$wpdb->get_var($wpdb->prepare('SHOW INDEX FROM %i WHERE Key_name = %s', $table, $key))) {
                     return false;
@@ -1067,7 +1154,10 @@ final class SEOProAnalytics_Schema {
             // the site's best organic place (0: not within the depth read;
             // for an AI engine, its place among the answer's sources);
             // path_id: its page; features: result features shown
-            // (SEOProAnalytics_Serp::FEATURES bits). day reads a week's checks.
+            // (SEOProAnalytics_Serp::FEATURES bits). gbp_location_id: for a
+            // map result, the gbp_locations row it matched (0 none); kind:
+            // 0 organic, 1 map (the local pack, where position is the
+            // place's spot). Key day reads a week's checks.
             'serp' => "CREATE TABLE {$t['serp']} (
   engine tinyint unsigned NOT NULL,
   query_id int unsigned NOT NULL,
@@ -1076,8 +1166,10 @@ final class SEOProAnalytics_Schema {
   position tinyint unsigned NOT NULL DEFAULT 0,
   path_id int unsigned NOT NULL DEFAULT 0,
   features smallint unsigned NOT NULL DEFAULT 0,
-  PRIMARY KEY  (engine,query_id,device,day),
-  KEY day (day)
+  gbp_location_id int unsigned NOT NULL DEFAULT 0,
+  kind tinyint unsigned NOT NULL DEFAULT 0,
+  KEY day (day),
+  PRIMARY KEY  (engine,query_id,device,day,kind,gbp_location_id)
 ) $charset;",
 
             // Google's URL Inspection (SEOProAnalytics_Inspections): one row per
