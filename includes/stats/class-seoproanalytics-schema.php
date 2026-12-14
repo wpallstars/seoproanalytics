@@ -78,7 +78,9 @@ final class SEOProAnalytics_Schema {
     //      (where on the page, for heatmaps: 4 bytes a click).
     // v36: gbp_locations, gbp_metrics, gbp_keywords and gbp_reviews (Google
     //      Business Profile, the Connect add-on's, SEOProAnalytics_GBP).
-    const VERSION = 36;
+    // v37: serp.kind (0 organic, 1 map) in the primary key, and
+    //      serp.gbp_location_id (the Business Profile location a map result matched).
+    const VERSION = 37;
 
     /** Keys a later version replaced: table => key names (dbDelta() only adds). */
     const OLD_KEYS = array('props' => array('ts', 'key_value'));
@@ -106,6 +108,13 @@ final class SEOProAnalytics_Schema {
             'columns' => array(
                 'classes'   => 'bigint unsigned',
                 'unclasses' => 'bigint unsigned',
+            ),
+            'keys'    => array(),
+        ),
+        'serp'        => array(
+            'columns' => array(
+                'kind'            => 'tinyint unsigned',
+                'gbp_location_id' => 'int unsigned',
             ),
             'keys'    => array(),
         ),
@@ -361,6 +370,7 @@ final class SEOProAnalytics_Schema {
 
         $before = (int) get_option(self::option(self::OPTION), 0);
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+        self::widen_serp_key();
         dbDelta(array_values(self::definitions()));
 
         foreach (self::names() as $name) {
@@ -383,6 +393,25 @@ final class SEOProAnalytics_Schema {
         // reads it on every admin request. Demo: read only when shown.
         update_option(self::option(self::OPTION), self::VERSION, self::$set === 'live');
         return true;
+    }
+
+    /**
+     * v37: add serp.kind to the primary key. dbDelta() cannot change a
+     * primary key, so an older serp table is altered here, in one
+     * statement; existing rows keep kind 0 (organic).
+     */
+    private static function widen_serp_key() {
+        global $wpdb;
+        $table = self::table('serp');
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange -- upgrading our own table, once.
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))) !== $table) {
+            return;
+        }
+        if ($wpdb->get_row($wpdb->prepare('SHOW COLUMNS FROM %i WHERE Field = %s', $table, 'kind'), ARRAY_A)) {
+            return;
+        }
+        $wpdb->query($wpdb->prepare('ALTER TABLE %i ADD COLUMN kind tinyint unsigned NOT NULL DEFAULT 0, ADD COLUMN gbp_location_id int unsigned NOT NULL DEFAULT 0, DROP PRIMARY KEY, ADD PRIMARY KEY (engine,query_id,device,day,kind)', $table));
+        // phpcs:enable
     }
 
     /**
@@ -1067,7 +1096,10 @@ final class SEOProAnalytics_Schema {
             // the site's best organic place (0: not within the depth read;
             // for an AI engine, its place among the answer's sources);
             // path_id: its page; features: result features shown
-            // (SEOProAnalytics_Serp::FEATURES bits). day reads a week's checks.
+            // (SEOProAnalytics_Serp::FEATURES bits). kind: 0 organic, 1 map
+            // (local pack: position is the place's place there);
+            // gbp_location_id: the gbp_locations row a map result matched
+            // (0 none). day reads a week's checks.
             'serp' => "CREATE TABLE {$t['serp']} (
   engine tinyint unsigned NOT NULL,
   query_id int unsigned NOT NULL,
@@ -1076,7 +1108,9 @@ final class SEOProAnalytics_Schema {
   position tinyint unsigned NOT NULL DEFAULT 0,
   path_id int unsigned NOT NULL DEFAULT 0,
   features smallint unsigned NOT NULL DEFAULT 0,
-  PRIMARY KEY  (engine,query_id,device,day),
+  kind tinyint unsigned NOT NULL DEFAULT 0,
+  gbp_location_id int unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY  (engine,query_id,device,day,kind),
   KEY day (day)
 ) $charset;",
 

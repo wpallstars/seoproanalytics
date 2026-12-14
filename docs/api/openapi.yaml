@@ -7478,6 +7478,18 @@ components:
                   keyword: {type: string}
                   impressions: {type: integer}
                   below: {type: boolean, description: Google gave only a "fewer than" threshold, impressions.}
+        map:
+          type: array
+          description: Its map (local pack) positions from tracked search targets, kept by the add-on with the location it matched (serp rows of kind 1); empty without any in the range.
+          items:
+            type: object
+            properties:
+              query: {type: string}
+              engine: {type: string}
+              device: {type: string, enum: [desktop, mobile]}
+              position: {type: [integer, 'null'], description: The newest place on the map; null when not shown.}
+              change: {type: [integer, 'null'], description: Places moved up (positive) or down since the range's first check; null when unknown.}
+              day: {type: string, format: date, description: The newest check.}
         latest:
           type: array
           description: Its five newest reviews (the text's start; no reviewer names).

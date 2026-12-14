@@ -528,6 +528,7 @@ final class SEOProAnalytics_GBP {
         foreach ($days as $day) {
             $series[(string) $day['day']][(int) $day['metric']] = (int) $day['n'];
         }
+        $maps     = self::map_positions($from, $to);
         $in_range = self::review_figures($range['from'], $range['to']);
         $open     = self::review_figures(time() - self::UNANSWERED_DAYS * DAY_IN_SECONDS);
         $sum      = self::figures(array());
@@ -564,6 +565,7 @@ final class SEOProAnalytics_GBP {
                 'unanswered'   => (int) ($open[$id]['unanswered'] ?? 0),
                 'falling'      => self::is_falling($row['rating'], $open[$id] ?? array()),
                 'keywords'     => self::keywords($id),
+                'map'          => $maps[$id] ?? array(),
                 'latest'       => self::latest_reviews($id),
                 'findings'     => array_keys(self::location_findings($row, $open[$id] ?? array(), $path ?? '/')),
             );
@@ -687,6 +689,57 @@ final class SEOProAnalytics_GBP {
                 'oldest'         => (int) $row['oldest'],
                 'recent_count'   => (int) $row['recent_count'],
             ) + ($row['recent_average'] !== null ? array('recent_average' => (float) $row['recent_average']) : array());
+        }
+        return $out;
+    }
+
+    /**
+     * Each location's map (local pack) positions in the range: for each
+     * tracked target, engine and device, the newest position and its change
+     * since the first in the range (positive: moved up). Only map rows that
+     * matched a location (SEOProAnalytics_Serp::KIND_MAP).
+     *
+     * @param string $from First day.
+     * @param string $to   Last day.
+     * @return array<int,array<int,array{query:string,engine:string,device:string,position:int|null,change:int|null,day:string}>> Location id => positions.
+     */
+    private static function map_positions($from, $to) {
+        global $wpdb;
+        if (!SEOProAnalytics_Schema::is_current()) {
+            return array();
+        }
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table, the range's days by KEY day; one row per target × engine × device × day of locations' maps.
+        $rows = (array) $wpdb->get_results($wpdb->prepare('SELECT engine, query_id, device, day, position, gbp_location_id FROM %i FORCE INDEX (`day`) WHERE day >= %s AND day <= %s AND kind = %d AND gbp_location_id > 0 ORDER BY day', SEOProAnalytics_Schema::table('serp'), $from, $to, SEOProAnalytics_Serp::KIND_MAP), ARRAY_A);
+        if (!$rows) {
+            return array();
+        }
+        $texts   = SEOProAnalytics_Query::texts(array_map('intval', array_column($rows, 'query_id')));
+        $engines = array_flip(SEOProAnalytics_Serp::ENGINES);
+        $devices = array_flip(SEOProAnalytics_Serp::DEVICES);
+        $seen    = array();
+        foreach ($rows as $row) {
+            if (!isset($engines[(int) $row['engine']], $devices[(int) $row['device']])) {
+                continue;
+            }
+            $key = (int) $row['gbp_location_id'] . ':' . (int) $row['query_id'] . ':' . (int) $row['engine'] . ':' . (int) $row['device'];
+            $pos = (int) $row['position'];
+            if (!isset($seen[$key])) {
+                $seen[$key] = array('first' => $pos, 'loc' => (int) $row['gbp_location_id'], 'query_id' => (int) $row['query_id'], 'engine' => $engines[(int) $row['engine']], 'device' => $devices[(int) $row['device']]);
+            }
+            // Ordered by day: the newest wins.
+            $seen[$key]['last'] = $pos;
+            $seen[$key]['day']  = (string) $row['day'];
+        }
+        $out = array();
+        foreach ($seen as $one) {
+            $out[$one['loc']][] = array(
+                'query'    => (string) ($texts[$one['query_id']] ?? ''),
+                'engine'   => $one['engine'],
+                'device'   => $one['device'],
+                'position' => $one['last'] ? $one['last'] : null,
+                'change'   => $one['first'] && $one['last'] && $one['first'] !== $one['last'] ? $one['first'] - $one['last'] : null,
+                'day'      => $one['day'],
+            );
         }
         return $out;
     }

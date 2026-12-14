@@ -905,6 +905,8 @@ this feature; no tracking pixels or tracked links are added.
 
 ### Unreleased
 
+- New: search results can keep map (local pack) positions beside organic ones; each Business Profile location lists its map positions per tracked search target, with the change over the period (GH#129).
+- Developers: schema 37 adds `serp.kind` (0 organic, 1 map, in the primary key) and `serp.gbp_location_id`; existing rows stay organic; `SEOProAnalytics_Serp::write()` takes optional `$kind` and `$gbp_location_id` (GH#129).
 - Developers: core files synced again, with WP Plugin Starter commit f8f5393: scripts/deploy-sites.sh, DEVELOPMENT.md, RELEASING.md, CONTRIBUTING.md and the Starter sync workflow. No plugin behavior changes; the version is unchanged (GH#146).
 
 ### 1.23.1

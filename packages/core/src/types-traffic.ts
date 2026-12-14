@@ -337,6 +337,18 @@ export interface GbpFigures {
 	directions: number;
 }
 
+/** One tracked search target's map (local pack) position for a Business Profile location. */
+export interface GbpMapPosition {
+	query: string;
+	engine: string;
+	device: string;
+	/** The place on the map; null when it was not shown. */
+	position: number | null;
+	/** Places moved up (positive) or down since the range's first check; null when unknown. */
+	change: number | null;
+	day: string;
+}
+
 export interface GbpLocation {
 	id: number;
 	/** Google's location ID. */
@@ -364,6 +376,8 @@ export interface GbpLocation {
 	falling: boolean;
 	/** The searches that showed it in its newest month (YYYY-MM); below: Google gave only "fewer than" impressions. */
 	keywords: { month: string | null; rows: { keyword: string; impressions: number; below: boolean }[] };
+	/** Its map (local pack) positions per tracked search target: the newest, and the places gained (positive) or lost since the range's first check. Empty without any. */
+	map: GbpMapPosition[];
 	/** Its newest reviews, without reviewer names. */
 	latest: { rating: number; created: string; replied: boolean; comment: string }[];
 	findings: GbpFinding[];
