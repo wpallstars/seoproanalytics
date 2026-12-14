@@ -3,7 +3,7 @@ Contributors: wpallstars
 Donate link: https://buymeacoffee.com/marcusquinn
 Tags: analytics, statistics, privacy, search console, seo
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.23.1
 License: GPLv3 or later
@@ -117,6 +117,9 @@ Use **Support** on the settings screen, or ask aidevops.
 6. A shared report, read-only without wp-admin, ready to print.
 
 == Changelog ==
+
+= Unreleased =
+* Developers: core files synced with WP Plugin Starter commit f8f5393. No plugin behavior changes.
 
 = 1.23.1 =
 * Changed: Settings → Connections keeps each connection in one place, with or without the SEO Pro Analytics Connect add-on.

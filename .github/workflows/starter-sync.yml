@@ -86,18 +86,29 @@ jobs:
           # no label (repositories that do not use aidevops).
           DISPATCH_LABEL: ${{ vars.STARTER_SYNC_DISPATCH_LABEL || 'auto-dispatch' }}
         run: |
-          # GitHub's API sometimes answers a write with a transient 5xx
-          # ("Something went wrong while executing your query"); retry
-          # those so one blip does not fail the daily check.
-          gh_retry() {
-            local n
-            for n in 1 2 3; do
-              "$@" && return 0
-              echo "::warning::gh $2 $3 failed (attempt $n of 3)" >&2
-              sleep $((n * 5))
+          # Retry gh up to 3 times with backoff, so one transient GitHub API
+          # error ("GraphQL: Something went wrong") does not fail the run.
+          # "issue create" is never retried: a call that failed after the
+          # issue was made would leave a duplicate.
+          gh() {
+            local attempt=1 delay=5 rc=0
+            if [[ "$1 $2" == "issue create" ]]; then
+              command gh "$@"
+              return $?
+            fi
+            while true; do
+              command gh "$@" && return 0
+              rc=$?
+              if [[ "$attempt" -ge 3 ]]; then
+                return "$rc"
+              fi
+              echo "::warning::gh $1 $2 failed (exit $rc); retry $attempt of 2 in ${delay}s" >&2
+              sleep "$delay"
+              attempt=$((attempt + 1))
+              delay=$((delay * 3))
             done
-            return 1
           }
+
           set +e
           report="$(../starter/scripts/sync-core.sh --check --from ../starter 2>&1)"
           status=$?
@@ -115,7 +126,7 @@ jobs:
 
           if [[ "$status" -eq 0 ]]; then
             if [[ -n "$number" ]]; then
-              gh_retry gh issue close "$number" --comment "All core files match the starter at $STARTER_REPO@$short."
+              gh issue close "$number" --comment "All core files match the starter at $STARTER_REPO@$short."
             fi
             exit 0
           fi
@@ -210,29 +221,29 @@ jobs:
           fi
 
           if [[ -n "$number" ]]; then
-            gh_retry gh issue edit "$number" --body-file "$body"
+            gh issue edit "$number" --body-file "$body"
             # Dispatch the open issue again, unless a person put a hold on it.
             # If the labels cannot be read, leave them alone.
             if [[ -n "$dispatch" ]]; then
               if ! labels="$(gh issue view "$number" --json labels --jq '.labels[].name')"; then
                 echo "::warning::Could not read #$number's labels; $dispatch not added."
               elif ! grep -qxF "no-auto-dispatch" <<<"$labels"; then
-                gh_retry gh issue edit "$number" --add-label "$dispatch"
+                gh issue edit "$number" --add-label "$dispatch"
               fi
             fi
           elif [[ "$hold" == "true" ]]; then
             # Never --force: an existing label keeps its own colour and description.
             gh label create "no-auto-dispatch" --color B60205 --description "A person's hold: starter sync does not dispatch this issue" 2>/dev/null || true
-            url="$(gh_retry gh issue create --title "Core files differ from the starter" --label "$label" --label "no-auto-dispatch" --body-file "$body")"
+            url="$(gh issue create --title "Core files differ from the starter" --label "$label" --label "no-auto-dispatch" --body-file "$body")"
           elif [[ -n "$dispatch" ]]; then
-            url="$(gh_retry gh issue create --title "Core files differ from the starter" --label "$label" --label "$dispatch" --body-file "$body")"
+            url="$(gh issue create --title "Core files differ from the starter" --label "$label" --label "$dispatch" --body-file "$body")"
           else
-            url="$(gh_retry gh issue create --title "Core files differ from the starter" --label "$label" --body-file "$body")"
+            url="$(gh issue create --title "Core files differ from the starter" --label "$label" --body-file "$body")"
           fi
           if [[ -n "$old" ]]; then
             note=""
             if [[ "$hold" == "true" ]]; then
               note=" The no-auto-dispatch hold is kept on the new issue."
             fi
-            gh_retry gh issue close "$old" --reason "not planned" --comment "Replaced by $url, written with STARTER_SYNC_TOKEN.$note An open pull request for this issue: link it to the new one instead."
+            gh issue close "$old" --reason "not planned" --comment "Replaced by $url, written with STARTER_SYNC_TOKEN.$note An open pull request for this issue: link it to the new one instead."
           fi

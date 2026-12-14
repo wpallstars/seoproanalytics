@@ -13,7 +13,7 @@
 [![Latest release](https://img.shields.io/badge/release-v1.23.1-blue.svg)](https://github.com/wpallstars/seoproanalytics/releases)
 
 [![Requires WordPress](https://img.shields.io/badge/WordPress-6.2%2B-21759B.svg?logo=wordpress)](readme.txt)
-[![Tested up to](https://img.shields.io/badge/tested%20up%20to-7.1-21759B.svg?logo=wordpress)](readme.txt)
+[![Tested up to](https://img.shields.io/badge/tested%20up%20to-7.2-21759B.svg?logo=wordpress)](readme.txt)
 [![Requires PHP](https://img.shields.io/badge/PHP-7.4%2B-777BB4.svg?logo=php)](readme.txt)
 [![Lines of code](docs/metrics/badges/loc.svg)](docs/metrics/repo-metrics.md)
 [![Dependencies](docs/metrics/badges/dependencies.svg)](docs/metrics/repo-metrics.md)
@@ -902,6 +902,10 @@ are stored. Doctor includes the latest email result. Nothing is scheduled by
 this feature; no tracking pixels or tracked links are added.
 
 ## Changelog
+
+### Unreleased
+
+- Developers: core files synced again, with WP Plugin Starter commit f8f5393: scripts/deploy-sites.sh, DEVELOPMENT.md, RELEASING.md, CONTRIBUTING.md and the Starter sync workflow. No plugin behavior changes; the version is unchanged (GH#146).
 
 ### 1.23.1
 
