@@ -15,5 +15,5 @@ return array(
 		'wp-i18n',
 		'wp-url'
 	),
-	'version' => 'fa0bc6583fadbc86f7cd'
+	'version' => '06679a26f139cd503c2f'
 );
