@@ -1116,10 +1116,10 @@ final class SEOProAnalytics_Schema {
             // the site's best organic place (0: not within the depth read;
             // for an AI engine, its place among the answer's sources);
             // path_id: its page; features: result features shown
-            // (SEOProAnalytics_Serp::FEATURES bits). kind: 0 organic, 1 map
-            // (local pack: position is the place's place there);
-            // gbp_location_id: the gbp_locations row a map result matched
-            // (0 none). day reads a week's checks.
+            // (SEOProAnalytics_Serp::FEATURES bits). gbp_location_id: for a
+            // map result, the gbp_locations row it matched (0 none); kind:
+            // 0 organic, 1 map (the local pack, where position is the
+            // place's spot). Key day reads a week's checks.
             'serp' => "CREATE TABLE {$t['serp']} (
   engine tinyint unsigned NOT NULL,
   query_id int unsigned NOT NULL,
@@ -1128,10 +1128,10 @@ final class SEOProAnalytics_Schema {
   position tinyint unsigned NOT NULL DEFAULT 0,
   path_id int unsigned NOT NULL DEFAULT 0,
   features smallint unsigned NOT NULL DEFAULT 0,
-  kind tinyint unsigned NOT NULL DEFAULT 0,
   gbp_location_id int unsigned NOT NULL DEFAULT 0,
-  PRIMARY KEY  (engine,query_id,device,day,kind),
-  KEY day (day)
+  kind tinyint unsigned NOT NULL DEFAULT 0,
+  KEY day (day),
+  PRIMARY KEY  (engine,query_id,device,day,kind)
 ) $charset;",
 
             // Google's URL Inspection (SEOProAnalytics_Inspections): one row per
