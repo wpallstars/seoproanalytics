@@ -118,6 +118,9 @@ Use **Support** on the settings screen, or ask aidevops.
 
 == Changelog ==
 
+= Unreleased =
+* Developers: core files synced with WP Plugin Starter commit f8f5393. No plugin behavior changes.
+
 = 1.23.1 =
 * Changed: Settings → Connections keeps each connection in one place, with or without the SEO Pro Analytics Connect add-on.
 * Fixed: an older, licensed add-on's missing connections say "(update needed)" and link to Plugins, not "(subscription needed)"; the add-on's Licence section has space above it.
