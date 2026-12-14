@@ -1,7 +1,7 @@
 {
   "schema": "aidevops.repo-metrics.v1",
   "schema_version": 1,
-  "generated_at": "2026-12-07T15:26:30Z",
+  "generated_at": "2026-12-14T17:33:35Z",
   "tool": {
     "name": "aidevops repo-metrics",
     "version": "1.0.0"
@@ -12,9 +12,9 @@
   },
   "summary": {
     "source_files": 339,
-    "code": 138019,
-    "comments": 38811,
-    "blanks": 9886,
+    "code": 138100,
+    "comments": 38829,
+    "blanks": 9893,
     "languages": 11,
     "dependencies": 1440
   },
@@ -25,7 +25,7 @@
       "code": 57071,
       "comments": 32511,
       "blanks": 4893,
-      "percentage": 41.35,
+      "percentage": 41.33,
       "color": "#4F5D95"
     },
     {
@@ -34,7 +34,7 @@
       "code": 21596,
       "comments": 0,
       "blanks": 0,
-      "percentage": 15.65,
+      "percentage": 15.64,
       "color": "#292929"
     },
     {
@@ -43,34 +43,34 @@
       "code": 15329,
       "comments": 1646,
       "blanks": 864,
-      "percentage": 11.11,
+      "percentage": 11.1,
       "color": "#3178c6"
     },
     {
       "name": "YAML",
       "files": 14,
-      "code": 11639,
-      "comments": 181,
-      "blanks": 371,
+      "code": 11648,
+      "comments": 182,
+      "blanks": 372,
       "percentage": 8.43,
       "color": "#cb171e"
     },
     {
       "name": "Shell",
       "files": 35,
-      "code": 9904,
-      "comments": 2235,
-      "blanks": 736,
-      "percentage": 7.18,
+      "code": 9945,
+      "comments": 2252,
+      "blanks": 737,
+      "percentage": 7.2,
       "color": "#89e051"
     },
     {
       "name": "Markdown",
       "files": 20,
-      "code": 8222,
+      "code": 8253,
       "comments": 0,
-      "blanks": 1318,
-      "percentage": 5.96,
+      "blanks": 1323,
+      "percentage": 5.98,
       "color": "#083fa1"
     },
     {
@@ -97,7 +97,7 @@
       "code": 2782,
       "comments": 387,
       "blanks": 224,
-      "percentage": 2.02,
+      "percentage": 2.01,
       "color": "#f1e05a"
     },
     {
