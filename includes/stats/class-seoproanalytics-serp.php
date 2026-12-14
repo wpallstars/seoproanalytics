@@ -150,6 +150,13 @@ final class SEOProAnalytics_Serp {
         if ($ok === false) {
             return false;
         }
+        if ($kind === self::KIND_MAP) {
+            // The Business Profile report shows map positions: never serve an older one.
+            if (!class_exists('SEOProAnalytics_GBP')) {
+                require_once __DIR__ . '/class-seoproanalytics-gbp.php';
+            }
+            SEOProAnalytics_GBP::touch();
+        }
         // A map position is not a rank move or an AI source change.
         if (is_array($before) && $kind === self::KIND_ORGANIC) {
             $path = $found['path'] !== '' ? $found['path'] : self::path((int) $before['path_id']);

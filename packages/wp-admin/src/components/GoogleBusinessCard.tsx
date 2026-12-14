@@ -31,14 +31,14 @@ function ratingText(location: GbpLocation): string {
 /** Its map (local pack) positions, e.g. "plumber 3 (+2)"; at most MAP_SHOWN. */
 const MAP_SHOWN = 3;
 function mapText(location: GbpLocation): string {
-	if (!location.map.length) {
+	if (!(location.map ?? []).length) {
 		return '';
 	}
 	const items = location.map.slice(0, MAP_SHOWN).map((item) => {
 		const place = item.position === null ? __('not shown', 'seoproanalytics') : number(item.position);
 		const sign = item.change !== null && item.change > 0 ? '+' : '−';
 		const change = item.change === null || item.change === 0 ? '' : ` (${sign}${number(Math.abs(item.change))})`;
-		return `${item.query} ${place}${change}`;
+		return `${item.query} (${item.engine}, ${item.device}) ${place}${change}`;
 	});
 	return sprintf(/* translators: %s: search targets with their map positions. */ __('Map: %s', 'seoproanalytics'), items.join(', '));
 }
@@ -105,7 +105,7 @@ export function GoogleBusinessCard({ state, update }: Readonly<ViewProps>) {
 						<td>
 							{location.tagged && location.campaign !== '' ? <CampaignFilter campaign={location.campaign} name={location.title} state={state} update={update} /> : location.title}
 							<span className="seoproan-meta">{ratingText(location)}</span>
-							{location.map.length > 0 && <span className="seoproan-meta">{mapText(location)}</span>}
+							{(location.map ?? []).length > 0 && <span className="seoproan-meta">{mapText(location)}</span>}
 						</td>
 						{figures.map(([label, figure]) => (
 							<td key={label} className="num">{number(figure(location))}</td>

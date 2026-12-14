@@ -708,6 +708,7 @@ final class SEOProAnalytics_GBP {
         if (!SEOProAnalytics_Schema::is_current()) {
             return array();
         }
+        require_once __DIR__ . '/class-seoproanalytics-serp.php';
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table, the range's days by KEY day; one row per target × engine × device × day of locations' maps.
         $rows = (array) $wpdb->get_results($wpdb->prepare('SELECT engine, query_id, device, day, position, gbp_location_id FROM %i FORCE INDEX (`day`) WHERE day >= %s AND day <= %s AND kind = %d AND gbp_location_id > 0 ORDER BY day', SEOProAnalytics_Schema::table('serp'), $from, $to, SEOProAnalytics_Serp::KIND_MAP), ARRAY_A);
         if (!$rows) {
@@ -737,7 +738,7 @@ final class SEOProAnalytics_GBP {
                 'engine'   => $one['engine'],
                 'device'   => $one['device'],
                 'position' => $one['last'] ? $one['last'] : null,
-                'change'   => $one['first'] && $one['last'] && $one['first'] !== $one['last'] ? $one['first'] - $one['last'] : null,
+                'change'   => $one['first'] && $one['last'] ? $one['first'] - $one['last'] : null,
                 'day'      => $one['day'],
             );
         }
@@ -995,7 +996,7 @@ final class SEOProAnalytics_GBP {
      * of it may have been written). Only the add-on's read, a disconnect
      * and the daily prune write, never a visitor's request.
      */
-    private static function touch() {
+    public static function touch() {
         $name = SEOProAnalytics_Schema::option(self::VERSION_OPTION);
         update_option($name, (int) get_option($name, 0) + 1, false);
     }
