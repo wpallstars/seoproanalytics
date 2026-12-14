@@ -12,9 +12,11 @@ its values). Rules for features, code and testing: `STANDARDS.md`; styling:
 2. Work on a branch in its own worktree, never on `main`. Branch names:
    `feature/…`, `bugfix/…`, `chore/…`.
 3. Commit small, working steps. Run `scripts/lint.sh` before pushing.
-4. Push and open a pull request (`Resolves #N`). Open it as a draft while
-   the work is in progress: CI lints every push, and the longer release and
-   smoke-test jobs start when the pull request is marked ready for review.
+4. Push and open a pull request (`Resolves #N`), filling in
+   `.github/pull_request_template.md`: its headings, and each checklist item
+   done or n/a with the reason for any n/a. Open it as a draft while the work
+   is in progress: CI lints every push, and the longer release and smoke-test
+   jobs start when the pull request is marked ready for review.
 5. Check the change on the shared preview site (Preview site below,
    `STANDARDS.md` → Testing), in light and dark mode for front-end styles.
 6. Merge once CI passes. Releases are separate: `RELEASING.md`.
@@ -488,6 +490,15 @@ very unlikely to find it gone. The tar backup and restore line are unchanged. If
 swap cannot start (no `unzip`, unexpected zip layout), the live folder is
 untouched and the deploy falls back to `wp plugin install --force`.
 
+`--zip FILE` replaces `--tag vX.Y.Z` for a plugin not released on GitHub (a
+licensed plugin sold through the shop). The script refuses a zip without one
+`{slug}/` folder, its main file or a numeric `X.Y.Z` `Version:` header before
+copying anything, prints the version and SHA-256, and checks no provenance.
+From there the install is the same code path as `--tag` (the run folder is
+named `v<version>-<time>`, and the downgrade refusal compares against the
+zip's version). It installs on every listed install whether or not its licence
+is valid: use it only on your own sites.
+
 A host at its process or memory limit (CloudLinux LVE) kills WP-CLI with
 exit 137. The post-install load check is run again once, and a killed cron
 event up to 3 tries in all, `DEPLOY_LOAD_RETRY_DELAY` seconds apart (default
@@ -830,6 +841,13 @@ the GitHub Actions and one for the Composer tools. Actions are pinned to
 commit SHAs with the version in a comment; keep it that way when editing
 workflows. Do not add third-party actions that only save a few lines of
 shell.
+
+A dependency or workflow-only pull request says in "How it was tested"
+which checks apply: `scripts/lint.sh workflows` runs actionlint when
+actionlint is installed (CI installs it), and the WordPress-site,
+WordPress 6.2 and styling items are n/a because no plugin code or
+front-end style changed. If it replaces a Dependabot pull request, it says
+so and links that pull request.
 
 ## While private: checks are advisory
 

@@ -903,6 +903,10 @@ this feature; no tracking pixels or tracked links are added.
 
 ## Changelog
 
+### Unreleased
+
+- Developers: core files synced again, with WP Plugin Starter commit f8f5393: scripts/deploy-sites.sh, DEVELOPMENT.md, RELEASING.md, CONTRIBUTING.md and the Starter sync workflow. No plugin behavior changes; the version is unchanged (GH#146).
+
 ### 1.23.1
 
 - Changed: Settings → Connections keeps each connection in one place whether or not the SEO Pro Analytics Connect add-on registers it: IndexNow, Bing Webmaster Tools, Google Search Console, Google Business Profile, Chrome UX Report, the LibreCrawl server, then the paid providers (GH#133).
