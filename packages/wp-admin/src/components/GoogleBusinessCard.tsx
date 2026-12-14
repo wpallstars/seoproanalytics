@@ -36,7 +36,8 @@ function mapText(location: GbpLocation): string {
 	}
 	const items = location.map.slice(0, MAP_SHOWN).map((item) => {
 		const place = item.position === null ? __('not shown', 'seoproanalytics') : number(item.position);
-		const change = item.change === null || item.change === 0 ? '' : ` (${item.change > 0 ? '+' : '−'}${number(Math.abs(item.change))})`;
+		const sign = item.change !== null && item.change > 0 ? '+' : '−';
+		const change = item.change === null || item.change === 0 ? '' : ` (${sign}${number(Math.abs(item.change))})`;
 		return `${item.query} ${place}${change}`;
 	});
 	return sprintf(/* translators: %s: search targets with their map positions. */ __('Map: %s', 'seoproanalytics'), items.join(', '));

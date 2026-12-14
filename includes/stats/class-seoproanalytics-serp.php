@@ -124,17 +124,15 @@ final class SEOProAnalytics_Serp {
      * @param int    $query_id Target's query (DICT_QUERY).
      * @param string $query    Its text.
      * @param string $device   desktop or mobile.
-     * @param array{position:int,path:string,features:int} $found The site's place, page and the features.
+     * @param array{position:int,path:string,features:int,kind?:int,gbp_location_id?:int} $found The site's place, page and the features; optional kind (KIND_ORGANIC default, or KIND_MAP: a map row sits beside the day's organic row) and gbp_location_id (the gbp_locations row a map result matched, 0 none).
      * @param int    $depth    Results read (positions past it are not known).
      * @param string $engine   Engine name (ENGINES).
-     * @param int    $kind     KIND_ORGANIC (default) or KIND_MAP: a map row sits beside the day's organic row.
-     * @param int    $gbp_location_id The gbp_locations row a map result matched (0 none).
      * @return bool Whether it was kept.
      */
-    public static function write($query_id, $query, $device, array $found, $depth, $engine = 'google', $kind = 0, $gbp_location_id = 0) {
+    public static function write($query_id, $query, $device, array $found, $depth, $engine = 'google') {
         global $wpdb;
-        $kind            = (int) $kind === self::KIND_MAP ? self::KIND_MAP : self::KIND_ORGANIC;
-        $gbp_location_id = $kind === self::KIND_MAP ? max(0, (int) $gbp_location_id) : 0;
+        $kind            = (int) ($found['kind'] ?? 0) === self::KIND_MAP ? self::KIND_MAP : self::KIND_ORGANIC;
+        $gbp_location_id = $kind === self::KIND_MAP ? max(0, (int) ($found['gbp_location_id'] ?? 0)) : 0;
         $code    = self::DEVICES[$device];
         $engine  = isset(self::ENGINES[$engine]) ? (string) $engine : 'google';
         $number  = self::engine_code($engine);

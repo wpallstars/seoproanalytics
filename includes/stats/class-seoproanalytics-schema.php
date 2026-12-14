@@ -375,8 +375,7 @@ final class SEOProAnalytics_Schema {
 
         foreach (self::names() as $name) {
             $table = self::table($name);
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- checking our own table after dbDelta(); not cached on purpose.
-            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))) !== $table) {
+            if (!self::table_exists($table)) {
                 return false;
             }
         }
@@ -396,6 +395,32 @@ final class SEOProAnalytics_Schema {
     }
 
     /**
+     * Whether a table exists.
+     *
+     * @param string $table Full table name.
+     * @return bool
+     */
+    private static function table_exists($table) {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- checking our own table; not cached on purpose.
+        return $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))) === $table;
+    }
+
+    /**
+     * A table's column, as SHOW COLUMNS reports it (null when missing).
+     *
+     * @param string $table  Full table name.
+     * @param string $column Column name.
+     * @return array<string,mixed>|null
+     */
+    private static function column($table, $column) {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- checking our own table; not cached on purpose.
+        $found = $wpdb->get_row($wpdb->prepare('SHOW COLUMNS FROM %i WHERE Field = %s', $table, $column), ARRAY_A);
+        return is_array($found) ? $found : null;
+    }
+
+    /**
      * v37: add serp.kind to the primary key. dbDelta() cannot change a
      * primary key, so an older serp table is altered here, in one
      * statement; existing rows keep kind 0 (organic).
@@ -403,13 +428,10 @@ final class SEOProAnalytics_Schema {
     private static function widen_serp_key() {
         global $wpdb;
         $table = self::table('serp');
+        if (!self::table_exists($table) || self::column($table, 'kind')) {
+            return;
+        }
         // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange -- upgrading our own table, once.
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))) !== $table) {
-            return;
-        }
-        if ($wpdb->get_row($wpdb->prepare('SHOW COLUMNS FROM %i WHERE Field = %s', $table, 'kind'), ARRAY_A)) {
-            return;
-        }
         $wpdb->query($wpdb->prepare('ALTER TABLE %i ADD COLUMN kind tinyint unsigned NOT NULL DEFAULT 0, ADD COLUMN gbp_location_id int unsigned NOT NULL DEFAULT 0, DROP PRIMARY KEY, ADD PRIMARY KEY (engine,query_id,device,day,kind)', $table));
         // phpcs:enable
     }
@@ -425,9 +447,8 @@ final class SEOProAnalytics_Schema {
         foreach (self::REQUIRED as $name => $need) {
             $table = self::table($name);
             foreach ($need['columns'] as $column => $type) {
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- checking our own table after dbDelta(); not cached on purpose.
-                $found = $wpdb->get_row($wpdb->prepare('SHOW COLUMNS FROM %i WHERE Field = %s', $table, $column), ARRAY_A);
-                if (!is_array($found) || !isset($found['Type'])) {
+                $found = self::column($table, $column);
+                if (!$found || !isset($found['Type'])) {
                     return false;
                 }
                 if ($type !== '' && trim((string) preg_replace('/\(\d+\)/', '', strtolower((string) $found['Type']))) !== $type) {
