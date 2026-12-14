@@ -116,7 +116,6 @@ final class SEOProAnalytics_Schema {
                 'kind'            => 'tinyint unsigned',
                 'gbp_location_id' => 'int unsigned',
             ),
-            'keys'    => array(),
         ),
         'crawl_pages' => array(
             'columns' => array(
@@ -455,7 +454,7 @@ final class SEOProAnalytics_Schema {
                     return false;
                 }
             }
-            foreach ($need['keys'] as $key) {
+            foreach (($need['keys'] ?? array()) as $key) {
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- checking our own table after dbDelta(); not cached on purpose.
                 if (!$wpdb->get_var($wpdb->prepare('SHOW INDEX FROM %i WHERE Key_name = %s', $table, $key))) {
                     return false;
