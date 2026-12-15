@@ -1725,10 +1725,13 @@ final class SEOProAnalytics_API {
      */
     public static function view($request) {
         $data = $request->get_param('data') === 'demo' ? 'demo' : 'live';
-        if ($data === 'demo') {
-            update_user_meta(get_current_user_id(), SEOProAnalytics_Demo::USER_META, 'demo');
-        } else {
-            delete_user_meta(get_current_user_id(), SEOProAnalytics_Demo::USER_META);
+        $user_id = get_current_user_id();
+        if ($user_id > 0) {
+            if ($data === 'demo') {
+                update_user_meta($user_id, SEOProAnalytics_Demo::USER_META, 'demo');
+            } else {
+                delete_user_meta($user_id, SEOProAnalytics_Demo::USER_META);
+            }
         }
         return rest_ensure_response(array('data' => $data));
     }
@@ -2949,7 +2952,8 @@ final class SEOProAnalytics_API {
         }
         $streams = array_filter(array_column($sources, 'stream'));
         if (!$sources) {
-            if (strlen($request->get_body()) > SEOProAnalytics_Crawl_Import::MAX_BYTES) {
+            $body = $request->get_body();
+            if (is_string($body) && strlen($body) > SEOProAnalytics_Crawl_Import::MAX_BYTES) {
                 /* translators: %d: most megabytes */
                 return new WP_Error('seoproanalytics_crawl_size', sprintf(__('Send at most %d MB.', 'seoproanalytics'), SEOProAnalytics_Crawl_Import::MAX_BYTES / MB_IN_BYTES), array('status' => 400));
             }

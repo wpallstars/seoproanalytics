@@ -86,10 +86,13 @@ final class SEOProAnalytics_Test_Mode {
             wp_die(esc_html__('You cannot view statistics.', 'seoproanalytics'), '', array('response' => 403));
         }
         check_admin_referer(self::ACTION);
-        if (isset($_GET['on']) && $_GET['on'] === '1') {
-            update_user_meta(get_current_user_id(), self::USER_META, '1');
-        } else {
-            delete_user_meta(get_current_user_id(), self::USER_META);
+        $user_id = get_current_user_id();
+        if ($user_id > 0) {
+            if (isset($_GET['on']) && $_GET['on'] === '1') {
+                update_user_meta($user_id, self::USER_META, '1');
+            } else {
+                delete_user_meta($user_id, self::USER_META);
+            }
         }
         wp_safe_redirect(wp_get_referer() ?: home_url('/'));
         exit;

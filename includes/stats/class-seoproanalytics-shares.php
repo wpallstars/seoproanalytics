@@ -584,7 +584,11 @@ final class SEOProAnalytics_Shares {
         if (!is_string($password) || strlen($password) > 256) {
             return self::invalid();
         }
-        return $password === '' ? '' : wp_hash_password($password);
+        if ($password === '') {
+            return '';
+        }
+        $hash = wp_hash_password($password);
+        return is_string($hash) ? $hash : self::invalid();
     }
 
     /**
