@@ -82,6 +82,9 @@ final class SEOProAnalytics_Dashboard_Theme {
             wp_send_json_error(array('message' => __('Unknown colour mode.', 'seoproanalytics')), 400);
         }
         $user_id  = get_current_user_id();
+        if ($user_id < 1) {
+            wp_send_json_error(array('message' => __('The colour mode could not be saved.', 'seoproanalytics')), 500);
+        }
         $previous = array();
         foreach (array(SEOProAnalytics_Admin_Theme::SHARED_META, SEOProAnalytics_Admin_Theme::META) as $key) {
             $previous[$key] = get_user_meta($user_id, $key, false);
@@ -100,8 +103,8 @@ final class SEOProAnalytics_Dashboard_Theme {
      * Undo a partial save before reporting failure, as the shared save
      * handler does: only this mode's writes, not a newer choice in another tab.
      *
-     * @param int                 $user_id  Current user.
-     * @param array<string,array> $previous Previous rows, empty for absent keys.
+     * @param int<1,max>         $user_id  Current user.
+     * @param array<string,array|false> $previous Previous rows, empty for absent keys.
      * @param string              $mode     Mode this save attempted.
      */
     private static function restore($user_id, array $previous, $mode) {

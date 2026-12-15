@@ -44,7 +44,7 @@ final class SEOProAnalytics_Collector {
      * @param string               $body   Request body.
      * @param array<string,mixed>  $server Request environment ($_SERVER).
      * @param int                  $now    Unix time.
-     * @return int HTTP status: 204 stored or ignored on purpose, 400 bad
+     * @return int<100,599> HTTP status: 204 stored or ignored on purpose, 400 bad
      *             request, 403 wrong host, 413 too large, 503 cannot store.
      */
     public static function handle(array $config, $dir, $body, array $server, $now) {
