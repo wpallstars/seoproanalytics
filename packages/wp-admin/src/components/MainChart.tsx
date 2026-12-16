@@ -177,6 +177,11 @@ function trendValues(source: ChartData, shown: ChartData, metric: string, per: s
 	if (end >= source.points.length) {
 		return null;
 	}
+	if (source.grain !== shown.grain) {
+		// Daily history under weekly points: each point takes the average at its own day.
+		const at = new Map(source.points.map((p, i) => [p.t, i]));
+		return shown.points.map((p) => averages[at.get(p.t) ?? -1] ?? null);
+	}
 	const start = end - shown.points.length + 1;
 	return shown.points.map((_, i) => averages[start + i] ?? null);
 }
@@ -329,7 +334,7 @@ function useTrendLines(series: ChartData, metric: string, per: string | undefine
 	const source = history ? lead.data : series;
 	const shortDays = pair?.short ?? 0;
 	const lines = useMemo(() => {
-		if (days <= 0 || !source || source.grain !== series.grain) {
+		if (days <= 0 || !source || source.grain !== grain) {
 			return null;
 		}
 		const shown = (values: Array<number | null> | null) => (values?.some((v) => v !== null) ? values : null);

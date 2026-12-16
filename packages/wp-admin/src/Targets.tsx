@@ -152,7 +152,7 @@ export function Targets({ state, update, open, onEngines }: Readonly<TargetsProp
 	const scope = scopeKey(apiArgs({ ...state, filters: [] }), engine, status, owner);
 	const owners = useOwnerPeople(state);
 	const [at, setAt] = useState({ scope, offset: 0 });
-	const offset = at.scope === scope ? at.offset : 0;
+	const requested = at.scope === scope ? at.offset : 0;
 	const setOffset = (next: number) => setAt({ scope, offset: next });
 	// Targets are bounded to 1,000; sort/filter the complete list before paging.
 	const query = useTargets(state, status, 1000, 0);
@@ -162,6 +162,8 @@ export function Targets({ state, update, open, onEngines }: Readonly<TargetsProp
 	const [sortKgr, setSortKgr] = useState(false);
 	const list = (answer?.rows ?? []).filter((row) => kgrFilter === 'all' || row.kgr_band === kgrFilter);
 	if (sortKgr) list.sort((a, b) => (a.kgr ?? Infinity) - (b.kgr ?? Infinity) || a.query.localeCompare(b.query));
+	// The list can shrink under the page; show the last page that exists.
+	const offset = Math.min(requested, Math.max(0, Math.ceil(list.length / PER_PAGE) - 1) * PER_PAGE);
 	const rows = list.slice(offset, offset + PER_PAGE);
 	const [error, setError] = useState('');
 	const [importing, setImporting] = useState(false);
@@ -542,12 +544,14 @@ function MeasurementForm({ row, onError }: { row: TargetRow; onError: (message: 
 	const [countDate, setCountDate] = useState('');
 	const [volumeDate, setVolumeDate] = useState('');
 	const [busy, setBusy] = useState(false);
+	const [touched, setTouched] = useState<Set<string>>(new Set());
+	const edit = (name: string, set: (value: string) => void) => (value: string) => { set(value); setTouched((now) => new Set(now).add(name)); };
 	const save = async () => {
 		setBusy(true);
 		try {
 			const fields: Record<string, unknown> = { query: row.query, page: row.page?.path ?? '', priority: row.priority, status: row.status };
-			if (count !== String(row.allintitle ?? '') || countDate) { fields.allintitle = count === '' ? null : count; if (countDate) fields.allintitle_measured = countDate; }
-			if (volume !== String(row.volume ?? '') || volumeDate) { fields.volume = volume === '' ? null : volume; if (volumeDate) fields.volume_measured = volumeDate; }
+			if (touched.has('count') || countDate) { fields.allintitle = count === '' ? null : count; if (countDate) fields.allintitle_measured = countDate; }
+			if (touched.has('volume') || volumeDate) { fields.volume = volume === '' ? null : volume; if (volumeDate) fields.volume_measured = volumeDate; }
 			const done = await importTargets(data, JSON.stringify([fields]), false);
 			const [skipped] = done.skipped;
 			if (skipped) throw new Error(skipped.message);
@@ -555,11 +559,11 @@ function MeasurementForm({ row, onError }: { row: TargetRow; onError: (message: 
 		} catch (error) { onError(errorMessage(error, __('Measurements could not be saved.', 'seoproanalytics'))); }
 		setBusy(false);
 	};
-	if (!editing) return <Button variant="tertiary" size="small" onClick={() => { setCount(String(row.allintitle ?? '')); setVolume(String(row.volume ?? '')); setCountDate(''); setVolumeDate(''); setEditing(true); }}>{__('Edit research', 'seoproanalytics')}</Button>;
+	if (!editing) return <Button variant="tertiary" size="small" onClick={() => { setCount(String(row.allintitle ?? '')); setVolume(String(row.volume ?? '')); setCountDate(''); setVolumeDate(''); setTouched(new Set()); setEditing(true); }}>{__('Edit research', 'seoproanalytics')}</Button>;
 	return <div>
-		<TextControl __nextHasNoMarginBottom label={__('Allintitle results', 'seoproanalytics')} type="number" min={0} step={1} value={count} onChange={setCount} />
+		<TextControl __nextHasNoMarginBottom label={__('Allintitle results', 'seoproanalytics')} type="number" min={0} step={1} value={count} onChange={edit('count', setCount)} />
 		<TextControl __nextHasNoMarginBottom label={__('Count measured on', 'seoproanalytics')} type="date" value={countDate} onChange={setCountDate} help={__('Today when changed without a date', 'seoproanalytics')} />
-		<TextControl __nextHasNoMarginBottom label={__('Monthly volume', 'seoproanalytics')} type="number" min={0} step={1} value={volume} onChange={setVolume} />
+		<TextControl __nextHasNoMarginBottom label={__('Monthly volume', 'seoproanalytics')} type="number" min={0} step={1} value={volume} onChange={edit('volume', setVolume)} />
 		<TextControl __nextHasNoMarginBottom label={__('Volume measured on', 'seoproanalytics')} type="date" value={volumeDate} onChange={setVolumeDate} />
 		<Button variant="secondary" disabled={busy} isBusy={busy} onClick={() => void save()}>{__('Save research', 'seoproanalytics')}</Button>
 		<Button variant="tertiary" disabled={busy} onClick={() => setEditing(false)}>{__('Cancel', 'seoproanalytics')}</Button>

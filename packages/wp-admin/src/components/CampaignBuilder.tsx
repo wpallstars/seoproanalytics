@@ -129,10 +129,11 @@ function BuilderModal({ state, close }: Readonly<{ state: ViewState; close: () =
 			setRecent(next);
 			writeStore(next);
 		};
+		const failed = () => setCopied('failed');
 		if (navigator.clipboard?.writeText) {
-			navigator.clipboard.writeText(text).then(done, () => setCopied(''));
+			navigator.clipboard.writeText(text).then(done, failed);
 		} else {
-			done();
+			failed();
 		}
 	};
 
@@ -172,7 +173,7 @@ function BuilderModal({ state, close }: Readonly<{ state: ViewState; close: () =
 
 				<div>
 					<strong>{__('Link', 'seoproanalytics')}</strong>
-					<code className="seoproan-campaign__url">{ready ? url : __('Fill in the page address, a source and a campaign.', 'seoproanalytics')}</code>
+					<code className="seoproan-campaign__url" style={{ userSelect: 'all' }}>{ready ? url : __('Fill in the page address, a source and a campaign.', 'seoproanalytics')}</code>
 				</div>
 				<div>
 					<Button variant="primary" disabled={!ready} accessibleWhenDisabled onClick={() => copy(url)}>
@@ -182,7 +183,12 @@ function BuilderModal({ state, close }: Readonly<{ state: ViewState; close: () =
 						{__('Clear', 'seoproanalytics')}
 					</Button>
 				</div>
-				{copied && (
+				{copied === 'failed' && (
+					<Notice status="error" isDismissible={false}>
+						<span aria-live="polite">{__('The link could not be copied. Select it above and copy it by hand.', 'seoproanalytics')}</span>
+					</Notice>
+				)}
+				{copied !== '' && copied !== 'failed' && (
 					<Notice status="success" isDismissible={false}>
 						<span aria-live="polite">{__('Copied.', 'seoproanalytics')}</span>
 					</Notice>
