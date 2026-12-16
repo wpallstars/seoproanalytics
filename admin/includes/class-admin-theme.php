@@ -209,8 +209,8 @@ final class SEOProAnalytics_Admin_Theme {
     /**
      * Undo only this mode's writes, not a newer choice in another tab.
      *
-     * @param int<1,max> $user_id Current user.
-     * @param array<string,array|false> $previous Previous rows, empty for absent keys.
+     * @param int<1, max> $user_id Current user.
+     * @param array<string, list<mixed>|false> $previous Previous rows, empty for absent keys.
      * @param string $mode Mode this save attempted.
      */
     private static function restore($user_id, array $previous, $mode) {
