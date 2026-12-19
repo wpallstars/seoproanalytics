@@ -1,7 +1,7 @@
 {
   "schema": "aidevops.repo-metrics.v1",
   "schema_version": 1,
-  "generated_at": "2026-12-16T02:09:29Z",
+  "generated_at": "2026-12-19T11:15:45Z",
   "tool": {
     "name": "aidevops repo-metrics",
     "version": "1.0.0"
@@ -12,8 +12,8 @@
   },
   "summary": {
     "source_files": 340,
-    "code": 138434,
-    "comments": 38973,
+    "code": 138448,
+    "comments": 38975,
     "blanks": 9919,
     "languages": 11,
     "dependencies": 1440
@@ -40,10 +40,10 @@
     {
       "name": "TSX",
       "files": 70,
-      "code": 15364,
-      "comments": 1649,
+      "code": 15377,
+      "comments": 1651,
       "blanks": 866,
-      "percentage": 11.1,
+      "percentage": 11.11,
       "color": "#3178c6"
     },
     {
@@ -67,7 +67,7 @@
     {
       "name": "Markdown",
       "files": 20,
-      "code": 8266,
+      "code": 8267,
       "comments": 0,
       "blanks": 1324,
       "percentage": 5.97,
@@ -79,7 +79,7 @@
       "code": 5932,
       "comments": 1513,
       "blanks": 670,
-      "percentage": 4.29,
+      "percentage": 4.28,
       "color": "#3178c6"
     },
     {
