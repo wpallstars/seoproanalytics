@@ -905,6 +905,7 @@ this feature; no tracking pixels or tracked links are added.
 
 ### Unreleased
 
+- Developers: core files synced with WP Plugin Starter commit 1ba5da5: .github/workflows/scorecard.yml (upload-sarif action pin to v4.39.7). No plugin behavior changes; the version is unchanged (GH#197).
 - Developers: core files synced with WP Plugin Starter commit 05e6c82: admin/includes/class-admin-theme.php, scripts/deploy-sites.sh and scripts/preflight-release.sh. sonar-project.properties now keeps the plugin-only duplication exclusion in a seoproan-own block. No plugin behavior changes; the version is unchanged (GH#192).
 - New: search results can keep map (local pack) positions beside organic ones; each Business Profile location lists its map positions per tracked search target, with the change over the period (GH#129).
 - Developers: schema 37 adds `serp.kind` (0 organic, 1 map, in the primary key) and `serp.gbp_location_id`; existing rows stay organic; `SEOProAnalytics_Serp::write()` reads optional `kind` and `gbp_location_id` from its `$found` array (GH#129).
