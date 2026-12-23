@@ -1,7 +1,7 @@
 {
   "schema": "aidevops.repo-metrics.v1",
   "schema_version": 1,
-  "generated_at": "2026-12-21T11:51:49Z",
+  "generated_at": "2026-12-23T14:20:34Z",
   "tool": {
     "name": "aidevops repo-metrics",
     "version": "1.0.0"
@@ -12,11 +12,11 @@
   },
   "summary": {
     "source_files": 340,
-    "code": 138448,
+    "code": 138434,
     "comments": 38975,
     "blanks": 9919,
     "languages": 11,
-    "dependencies": 1440
+    "dependencies": 1439
   },
   "languages": [
     {
@@ -31,10 +31,10 @@
     {
       "name": "JSON",
       "files": 9,
-      "code": 21596,
+      "code": 21582,
       "comments": 0,
       "blanks": 0,
-      "percentage": 15.6,
+      "percentage": 15.59,
       "color": "#292929"
     },
     {
@@ -79,7 +79,7 @@
       "code": 5932,
       "comments": 1513,
       "blanks": 670,
-      "percentage": 4.28,
+      "percentage": 4.29,
       "color": "#3178c6"
     },
     {
@@ -123,8 +123,8 @@
     "direct": 20,
     "runtime": 4,
     "dev": 16,
-    "locked": 1440,
-    "total": 1440,
+    "locked": 1439,
+    "total": 1439,
     "ecosystems": [
       "composer",
       "npm"
@@ -162,7 +162,7 @@
         "direct": 11,
         "runtime": 2,
         "dev": 9,
-        "locked": 1426,
+        "locked": 1425,
         "dependencies": [
           "@tanstack/react-query",
           "@types/react",
